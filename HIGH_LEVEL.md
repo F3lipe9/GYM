@@ -2,48 +2,53 @@
 
 ## What It Does
 
-GymLog is a browser-based workout tracker for recording workouts, reviewing workout history, and viewing exercise and bodyweight progress. It calculates volume and personal-record information and displays a weight suggestion for an exercise based on its most recent recorded session. The application stores its data in the browser rather than sending it to a server.
+GymLog is a browser-based personal workout tracker. It records workouts set by set, saves reusable workout templates ("splits"), shows workout history with a streak counter and intensity heatmap, charts exercise volume, bodyweight and body measurements over time, and suggests the next weight for each exercise based on the last session. All data is stored in the browser; nothing is sent to a server.
 
 ## Intended Scope
 
-The repository describes GymLog as a personal progressive-overload tracker in [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) and [CLAUDE.md](CLAUDE.md). The available source does not describe a multi-user product, organizational deployment, or classroom assignment, so this documentation treats it as a personal tool. No user-count, performance, or usage metrics are provided.
+The repository describes GymLog as a personal progressive-overload tracker in [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) and [CLAUDE.md](CLAUDE.md). It is a single-user tool with no accounts. No user-count, performance, or usage metrics are provided.
+
+## Features
+
+- **Log** (`/`): pick a date, add exercises from a categorized picker, enter weight and reps per set, mark sets done, see a per-exercise "Suggested" weight badge and a live "↑ PR" marker, then finish or discard the session. The in-progress session is persisted as a draft.
+- **Splits** (`/splits`): saved workout templates (exercises plus set counts, no weights). Start a workout from a split, rename it, or delete it. Splits are created from the Log screen with "Save as split", which can also update the split the session was loaded from.
+- **History** (`/history`): active streak, 12-week intensity heatmap, expandable list of past workouts with sets and total volume, and workout deletion.
+- **Progress** (`/progress`): per-exercise volume line chart with 1M/3M/6M/ALL range, 1RM-style top-weight and volume PR badges; bodyweight logging with a 7-day trend; body **size** tracking (nine measurements in cm/in) with per-measurement chart and an expandable entry list showing change since the previous entry.
+- **Exercises** (`/exercises`): searchable list grouped by category, 38 built-in exercises, add/delete custom exercises with a chosen category.
 
 ## Architecture
 
-The application is a single-page React frontend. [main.jsx](Frontend/src/main.jsx) mounts [App.jsx](Frontend/src/App.jsx), which provides the application context and client-side routes for logging, history, progress, and exercises. [AppContext.jsx](Frontend/src/context/AppContext.jsx) owns the shared state and reducer actions; browser `localStorage` is used for persistence through [storage.js](Frontend/src/utils/storage.js). Screen components call small utility modules for progression suggestions, personal records, and volume calculations. There is no backend application in the repository.
+The application is a single-page React frontend. [main.jsx](Frontend/src/main.jsx) runs localStorage migrations, then mounts [App.jsx](Frontend/src/App.jsx), which provides the application context, a `TopBar`, the `BottomNav`, and five client-side routes under the `/GYM` base path. [AppContext.jsx](Frontend/src/context/AppContext.jsx) owns the shared state (`workouts`, `exercises`, `bodyweight`, `templates`, `sizes`) through a reducer and persists each slice to `localStorage` via [storage.js](Frontend/src/utils/storage.js). Screens use small utility modules for progression suggestions, personal records, volume, templates and size conversion. There is no backend application in the repository.
 
-A typical flow is: React screen -> `useApp()` context -> reducer action -> state update -> `localStorage` write. The log screen also reads and writes a separate in-progress draft.
+Typical flow: screen -> `useApp()` -> `dispatch` -> reducer -> state update -> `localStorage` write. The Log screen additionally owns a separate `workout_draft` key, and the Progress screen stores a `sizeUnit` preference directly.
+
+Default exercises have fixed hand-written ids (e.g. `bench-press`). A versioned migration step ([migrations.js](Frontend/src/utils/migrations.js), schema v3) remaps old position-based ids and revives removed defaults as custom exercises so saved history is never orphaned.
 
 ## Tech Stack
 
 ### Frontend
 
-- React 18.3.1 and React DOM, specified in [Frontend/package.json](Frontend/package.json).
-- React Router 6.28.0 for the four routes configured in [App.jsx](Frontend/src/App.jsx).
-- Recharts 2.13.0 for the bar charts in [Progress.jsx](Frontend/src/screens/Progress.jsx).
-- CSS Modules for screen and component styles, with global CSS variables in [index.css](Frontend/src/index.css).
+- React 18 and React DOM, React Router 6 (`BrowserRouter`, basename `/GYM`), Recharts 2 (line charts), versions per [Frontend/package.json](Frontend/package.json).
+- CSS Modules per screen/component, with global CSS variables in [index.css](Frontend/src/index.css).
 - Barlow Condensed loaded from Google Fonts by [index.html](Frontend/index.html).
 
 ### Backend
 
-- No backend framework, server package, API client, or server-side source is present. The repository’s project notes also describe the application as having no backend.
+- None. No server framework, API client, or server-side source is present.
 
 ### Data
 
-- Browser `localStorage` holds `workouts`, `exercises`, `bodyweight`, and the `workout_draft` used by [AppContext.jsx](Frontend/src/context/AppContext.jsx) and [LogWorkout.jsx](Frontend/src/screens/LogWorkout.jsx).
-- Default exercises are defined in [defaultExercises.js](Frontend/src/data/defaultExercises.js). Custom exercises are stored with the other exercise records.
+- Browser `localStorage` keys: `workouts`, `exercises` (custom ones are what matter; defaults are re-injected from source on load), `bodyweight`, `templates`, `sizes`, `sizeUnit`, `workout_draft`, `schemaVersion`.
 
 ### Infrastructure
 
-- Vite 6.0.5 builds and serves the frontend; scripts are defined in [Frontend/package.json](Frontend/package.json).
-- `vite-plugin-pwa` generates the manifest and service-worker assets according to [vite.config.js](Frontend/vite.config.js).
-- [deploy.yml](.github/workflows/deploy.yml) runs `npm ci` and `npm run build` from `Frontend/`, uploads `Frontend/dist`, and invokes GitHub Pages deployment on pushes to `main` or manually.
+- Vite 6 builds and serves the frontend; `vite-plugin-pwa` generates the manifest and a Workbox service worker ([vite.config.js](Frontend/vite.config.js)).
+- [deploy.yml](.github/workflows/deploy.yml) runs `npm ci` and `npm run build` from `Frontend/` on Node 20 and deploys `Frontend/dist` to GitHub Pages on pushes to `main` or manually.
 
 ### Testing
 
-- [Frontend/package.json](Frontend/package.json) defines `dev`, `build`, and `preview` scripts, but no test script.
-- No test or spec files were found in the repository. Automated test coverage is therefore not documented as present.
+- Only `dev`, `build` and `preview` scripts exist. There are no test files or test framework configured.
 
 ## Current State
 
-The source contains the four main screens, local persistence, exercise management, workout draft persistence, charts, and PWA configuration. A deployment workflow is configured for GitHub Pages, and a generated `dist/` directory is present in the repository workspace. The repository does not provide evidence that a GitHub Pages deployment has succeeded or that the app is currently publicly reachable, so deployment status is **not verifiable from the repository**. Mobile add-to-home-screen testing and end-to-end phone testing remain unchecked items in [CLAUDE.md](CLAUDE.md). The worktree also contains uncommitted changes to [LogWorkout.jsx](Frontend/src/screens/LogWorkout.jsx) and its stylesheet at the time this document was written.
+All five screens, local persistence, splits, size tracking, draft persistence, schema migrations, charts, PWA configuration and a GitHub Pages workflow are present in source. Per the checklist in [CLAUDE.md](CLAUDE.md), "Add to Home Screen" testing, mobile-first layout polish, empty-state coverage and end-to-end phone testing are still unchecked. The CLAUDE.md plan also predates several features (splits, size tracking, categorized exercises). Deployment status is not verifiable from the repository.

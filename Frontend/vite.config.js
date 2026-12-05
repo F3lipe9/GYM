@@ -4,6 +4,10 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   base: '/GYM/',
+  test: {
+    environment: 'node',
+    setupFiles: ['./src/test/setup.js'],
+  },
   plugins: [
     react(),
     VitePWA({

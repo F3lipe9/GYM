@@ -1,4 +1,4 @@
-export const CATEGORY_ORDER = ['Chest', 'Shoulder', 'Tricep', 'Bicep', 'Back', 'Legs', 'Custom']
+export const CATEGORY_ORDER = ['Chest', 'Shoulder', 'Tricep', 'Bicep', 'Back', 'Legs', 'Abs', 'Custom']
 
 // Groups exercises by category in a fixed order → [[category, exercises[]], ...].
 // Exercises keep their input order. Unknown categories go just before 'Custom'.

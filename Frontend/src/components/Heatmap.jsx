@@ -1,11 +1,8 @@
+import { localISODate } from '../utils/dates'
 import styles from './Heatmap.module.css'
 
 const WEEKS = 12
 const DAYS = 7
-
-function getDateKey(date) {
-  return date.toISOString().slice(0, 10)
-}
 
 function getIntensity(totalSets) {
   if (totalSets === 0) return 0
@@ -34,7 +31,7 @@ function buildGrid(workouts) {
     for (let d = 0; d < DAYS; d++) {
       const date = new Date(gridEnd)
       date.setDate(gridEnd.getDate() - w * 7 - (6 - d))
-      const key = getDateKey(date)
+      const key = localISODate(date)
       week.push({ key, intensity: getIntensity(dateMap[key] || 0) })
     }
     cells.push(week)

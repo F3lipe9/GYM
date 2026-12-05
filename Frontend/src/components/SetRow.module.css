@@ -34,10 +34,27 @@
   justify-content: center;
 }
 
-.prBadge {
+/* Suggested values: clearly gray, even on the active (accent-colored) row. */
+.input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.75;
+  font-weight: 500;
+}
+
+.prBadges {
   position: absolute;
   bottom: calc(100% + 4px);
   right: 0;
+  display: flex;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.repBadge {
+  background: #0f7a4a !important;
+}
+
+.prBadge {
   background: #1a52c8;
   color: #fff;
   font-size: 0.65rem;

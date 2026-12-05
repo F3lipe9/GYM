@@ -2,9 +2,11 @@
 
 ## Project Description
 
-GymLog is a personal progressive overload tracker built as a PWA (Progressive Web App). It runs entirely in the browser, installs to your phone's home screen, and stores all data locally. No backend, no account, no dependencies on third-party services.
+GymLog is a personal progressive overload tracker built as a PWA (Progressive Web App). It runs in the browser, installs to your phone's home screen, and stores all data locally (local-first). An optional single-user backend (`Backend/`, Node + TypeScript + MongoDB) backs the data up and syncs it across devices; without `VITE_API_URL` the app is local-only. No third-party services apart from the Google Fonts request for Barlow Condensed.
 
 The core purpose is simple: log your workouts, track your progress, and get told when to increase weight — without the noise of a commercial app.
+
+See [HIGH_LEVEL.md](HIGH_LEVEL.md) and [LOW_LEVEL.md](LOW_LEVEL.md) for the detailed architecture and implementation reference.
 
 ---
 
@@ -14,11 +16,14 @@ The core purpose is simple: log your workouts, track your progress, and get told
 |---|---|---|
 | Framework | React + Vite | Component-based, fast dev experience, easy PWA setup |
 | Styling | CSS Modules + CSS variables | Scoped styles, no runtime overhead |
-| Routing | React Router v6 | Client-side navigation between screens |
+| Routing | React Router v6 | Client-side navigation (`BrowserRouter`, basename `/GYM`) |
 | State | React Context + useReducer | Lightweight, no external library needed |
-| Persistence | localStorage | Single user, no backend needed |
+| Persistence | localStorage (source of truth for the UI) | Works fully offline |
+| Sync | Outbox queue → REST API (`Backend/`) | Local-first; last write wins per record (`updatedAt`), deletes are tombstones |
+| Backend | Node 20, TypeScript, Express, Mongoose (MongoDB Atlas), zod, JWT | Single user: one password hash from env, no signup |
+| Tests | Vitest (frontend logic; backend with supertest + mongodb-memory-server) | `npm test` in `Frontend/` and `Backend/`; both run in CI before deploy |
 | PWA | vite-plugin-pwa | Auto-generates manifest + service worker |
-| Deployment | GitHub Pages | Free, static hosting, works with Vite |
+| Deployment | GitHub Pages (GitHub Actions) | Free, static hosting; workflow builds from `Frontend/` |
 | Charts | Recharts | Lightweight, composable React chart library |
 
 ---
@@ -28,83 +33,116 @@ The core purpose is simple: log your workouts, track your progress, and get told
 All data lives in localStorage under these keys:
 
 ```js
-// Exercises
-exercises: [
-  { id, name, isDefault, createdAt }
-]
+// Every record also has createdAt + updatedAt (ISO instants). Dates are LOCAL 'YYYY-MM-DD'
+// strings (utils/dates.js: localISODate) — never toISOString().slice(0, 10).
 
-// Workouts
-workouts: [
-  {
-    id,
-    date,           // ISO string
-    exercises: [
-      {
-        exerciseId,
-        sets: [
-          { weight: number, reps: number }  // lbs
-        ]
-      }
-    ]
-  }
-]
+// workouts
+{ id, date /* 'YYYY-MM-DD' */, templateId?, exercises: [{ exerciseId, sets: [{ weight, reps }] }] }  // lbs
 
-// Bodyweight log
-bodyweight: [
-  { date, weight }  // lbs
-]
+// exercises (only custom ones are persisted meaningfully; defaults are re-injected from source on load)
+{ id, name, isDefault, createdAt, category, equipment?, type? }
+
+// templates ("splits") — structure only, never weights
+{ id, name, createdAt, exercises: [{ exerciseId, setCount }] }
+
+// bodyweight (lbs, appended per log)
+{ id, date, weight }
+
+// sizes (cm, one entry per date, any subset of fields)
+{ date, neck?, chest?, leftArm?, rightArm?, waist?, leftLeg?, rightLeg?, leftCalf?, rightCalf? }
+
+// workout_draft — in-progress Log session (local only, never synced).
+// phWeight / phReps = suggested values shown as gray placeholders until the set is marked done.
+{ date, entries: [{ exerciseId, sets: [{ weight, reps, done, phWeight?, phReps? }] }], activeTemplateId }
+
+// sizeUnit: 'cm' | 'in'     schemaVersion: number (currently 4)
+// Sync bookkeeping: outbox, authToken, importedToServer, lastSyncedAt, sizeUnitUpdatedAt
 ```
+
+Naming: "split" in the UI = `templates` in code.
+
+### ID rules
+Default exercises have fixed hand-written slug ids (e.g. `bench-press`). **Never change or reuse one.** When removing a default, add it to `REMOVED_DEFAULTS` in `data/legacyIdMap.js` so history is preserved (migrations revive it as a custom exercise). Size field keys in `data/sizeFields.js` are stored — never rename them. Schema changes go through `utils/migrations.js` (bump `SCHEMA_VERSION`).
 
 ---
 
 ## Progression Logic
 
-For every exercise in a completed workout:
+For each exercise's **most recent session** (latest by `date`, then `createdAt` — not array position):
 
-1. Find the **top weight** (max weight across all sets for that exercise)
-2. Collect all sets logged **at that top weight**
-3. If **every** one of those sets has `reps >= 10` → mark exercise for progression
-4. Next time that exercise appears in Log Workout → show a 🔺 badge: **"Suggested: {topWeight + 5} lbs"**
+1. Find the **top weight** (max weight across its sets)
+2. Take all sets at that weight and find the **minimum reps**
+3. Suggest next weight (`STEP` = 5 lb in `utils/progression.js`):
+   - min reps ≥ 10 → up 5%, rounded to the nearest 5 lb, at least +5 (🔺)
+   - 5 ≤ min reps < 10 → same weight
+   - min reps < 5 → down 5%, rounded to the nearest 5 lb, at least −5 (never below 0)
 
-This works uniformly for standard sets and drop sets. Drop portions (sets below top weight) are ignored entirely.
+Sets below the top weight are ignored (works uniformly for standard and drop sets). The suggestion appears as a badge on the exercise in Log Workout, in the exercise picker, on Splits, and as the **placeholder** weight of every added exercise (`prefillSets` in `utils/templates.js`). Placeholder reps: 5 if the weight went up, otherwise the max reps at last session's top weight. No history → no suggestion.
+
+**1RM / PRs** (`utils/prs.js`): 1RM = the weight for a 1-rep set, otherwise the Epley estimate `w × (1 + reps/30)`; only sets of ≤ 12 reps count. Set markers while logging: "↑ 1RM" (beats the all-time best e1RM, ties don't count) and "↑ REP" (more reps than ever at this weight or heavier).
 
 ---
 
 ## Screens
 
+Bottom navigation: LOG, SPLITS, HISTORY, PROGRESS, EXERCISES.
+
 ### 1. Log Workout (`/`)
 - Date picker (defaults to today)
-- Exercise selector (from exercises list)
-- Per exercise: add sets with weight + reps inputs
-- Progression badge 🔺 shown if exercise qualifies
-- Save workout button
+- ADD EXERCISE opens a bottom sheet with collapsible categories + search; stays open to add several
+- Per exercise: sets with weight + reps inputs (suggested values as gray placeholders), done toggle (commits placeholders), "↑ 1RM" / "↑ REP" markers, suggested-weight badge, remove exercise
+- START FROM SPLIT (loads a split with suggested weights pre-filled)
+- SAVE AS SPLIT (update the active split or save as new)
+- FINISH WORKOUT saves only sets marked **done**; the draft is cleared only after the save succeeds (error toast otherwise); Discard clears the session
+- In-progress session persisted as a draft
 
-### 2. History (`/history`)
-- List of past workouts by date
-- Expandable to see exercises + sets logged
-- Streak counter at top (consecutive days with a workout)
-- Workout frequency heatmap (GitHub-style, last 12 weeks)
+### 2. Splits (`/splits`)
+- List of saved splits (newest first), expandable to show exercises, set counts and suggested weights
+- START WORKOUT (writes a draft and goes to Log), RENAME, DELETE
 
-### 3. Progress (`/progress`)
-- Exercise selector → line chart of volume over time (weight × reps summed per session)
-- PR display per exercise (best single top-weight set)
-- Bodyweight log: input + line chart over time
+### 3. History (`/history`)
+- Active streak counter
+- 12-week intensity heatmap (by total sets per day)
+- Past workouts newest first, expandable to exercises + sets, total volume, delete
 
-### 4. Exercises (`/exercises`)
-- List of all exercises (defaults + custom)
-- Add custom exercise
-- Delete custom exercises (defaults cannot be deleted)
+### 4. Progress (`/progress`)
+- Exercise selector → line chart of volume over time (1M / 3M / 6M / ALL), 1RM/e1RM, top-weight and volume PR badges
+- Bodyweight: log entry, current weight, 7-day trend, mini chart
+- Size: ADD SIZE overlay (cm/in toggle, today only, merges same-day), per-measurement chart, expandable entry list with change vs. previous entry
+
+### 5. Exercises (`/exercises`)
+- Search, grouped by category (Chest, Shoulder, Tricep, Bicep, Back, Legs, Custom)
+- 38 default exercises (locked) with equipment + type
+- Add custom exercise (with category); delete custom exercises
 
 ---
 
-## Default Exercises
+## Folder Structure
 
 ```
-Bench Press, Incline Bench Press, Overhead Press,
-Squat, Romanian Deadlift, Leg Press, Leg Curl,
-Barbell Row, Lat Pulldown, Cable Row,
-Pull-up, Dip, Tricep Pushdown, Bicep Curl,
-Lateral Raise, Face Pull
+Frontend/
+├── index.html, vite.config.js, package.json
+├── public/                 (logo.png, icon-192.png, icon-512.png)
+└── src/
+    ├── components/
+    │   ├── TopBar, BottomNav, Sheet
+    │   ├── ExercisePicker, TemplatePicker
+    │   ├── SetRow, ProgressionBadge, Heatmap
+    │   └── SizeSheet, SizeHistory, AccountSheet   (each with a .module.css)
+    ├── screens/
+    │   └── LogWorkout, Splits, History, Progress, Exercises (+ .module.css)
+    ├── context/AppContext.jsx
+    ├── utils/
+    │   ├── storage, id, dates, streak, progression, prs, volume, templates, size, migrations
+    │   └── api, outbox, sync               (backend sync; *.test.js next to each module)
+    ├── data/
+    │   └── defaultExercises, categories, sizeFields, legacyIdMap
+    ├── App.jsx, main.jsx, index.css
+Backend/
+├── src/  app.ts, server.ts, config.ts, schemas.ts, middleware/, models/, routes/, services/
+├── test/ (auth, sync)   scripts/ (hash-password, dev-memory)
+.github/workflows/deploy.yml (frontend)   backend.yml (backend)   render.yaml
+Feat Mds/                           (feature design notes)
 ```
 
 ---
@@ -114,84 +152,56 @@ Lateral Raise, Face Pull
 ### Phase 1 — Project Setup
 - [x] Scaffold Vite + React project
 - [x] Install dependencies: react-router-dom, recharts, vite-plugin-pwa
-- [x] Set up folder structure (components/, screens/, context/, hooks/, utils/)
+- [x] Set up folder structure
 - [x] Configure GitHub Pages deployment (vite.config.js base path)
 - [x] Set up CSS variables and global styles
 
 ### Phase 2 — Data Layer
 - [x] localStorage read/write utility functions
-- [x] Seed default exercises on first load
-- [x] Context + useReducer for workouts, exercises, bodyweight
-- [x] Progression logic utility: `getProgressionFlags(workouts, exercises)`
-- [x] PR logic utility: `getPRs(workouts)`
-- [x] Volume logic utility: `getVolumeOverTime(workouts, exerciseId)`
+- [x] Default exercises (fixed ids, categories) + migrations
+- [x] Context + useReducer for workouts, exercises, bodyweight, templates, sizes
+- [x] Progression logic (`getSuggestions` / `getSuggestionDetails`)
+- [x] PR logic (`getPRs`)
+- [x] Volume logic (`getVolumeOverTime`)
 
 ### Phase 3 — Screens
-- [x] Log Workout screen (core feature, build first)
-- [x] Exercises screen (needed by Log Workout)
-- [x] History screen
-- [x] Progress screen (charts last, depends on data utilities)
+- [x] Log Workout (with draft persistence)
+- [x] Exercises
+- [x] History
+- [x] Progress (volume line chart, bodyweight)
+- [x] Splits (saved workouts / templates)
+- [x] Size tracking
+- [x] Category exercise picker
 
 ### Phase 4 — PWA
- - [x] Configure vite-plugin-pwa (manifest: name, icons, theme color, display: standalone)            
- - [x] Verify service worker caches app shell                                                         
- - [ ] Test "Add to Home Screen" on mobile
+- [x] Configure vite-plugin-pwa (manifest, icons, theme color, display: standalone)
+- [x] Verify service worker caches app shell
+- [ ] Test "Add to Home Screen" on mobile
 
 ### Phase 5 — Polish & Deploy
-- [ ] Mobile-first responsive layout
-- [ ] Bottom navigation bar (Log, History, Progress, Exercises)
-- [ ] Empty states for all screens
-- [ ] Push to GitHub, enable GitHub Pages
+- [x] Bottom navigation bar
+- [x] GitHub Actions workflow for Pages deployment
+- [ ] Mobile-first responsive layout review
+- [ ] Empty states audit for all screens
+- [ ] Confirm GitHub Pages is enabled and live
 - [ ] End-to-end test on phone
-
----
-
-## Folder Structure
-
-```
-src/
-├── components/
-│   ├── BottomNav.jsx
-│   ├── ProgressionBadge.jsx
-│   ├── SetRow.jsx
-│   └── Heatmap.jsx
-├── screens/
-│   ├── LogWorkout.jsx
-│   ├── History.jsx
-│   ├── Progress.jsx
-│   └── Exercises.jsx
-├── context/
-│   └── AppContext.jsx
-├── hooks/
-│   └── useLocalStorage.js
-├── utils/
-│   ├── progression.js
-│   ├── prs.js
-│   ├── volume.js
-│   └── storage.js
-├── data/
-│   └── defaultExercises.js
-├── App.jsx
-└── main.jsx
-```
 
 ---
 
 ## Deployment Flow
 
-1. `npm run build` → generates `dist/`
-2. Push to GitHub
-3. GitHub Pages → set source to `gh-pages` branch (use `gh-pages` npm package or GitHub Actions)
-4. Open on phone → browser prompts "Add to Home Screen"
-5. Installed as standalone app, no browser chrome
+1. Push to `main` → GitHub Actions runs `npm ci` and `npm run build` in `Frontend/`
+2. `Frontend/dist` is uploaded and deployed to GitHub Pages (served under `/GYM/`)
+3. Open on phone → browser prompts "Add to Home Screen"
+4. Installed as standalone app, no browser chrome
 
 ---
 
 ## Out of Scope (for now)
 
-- Auth / multi-user
-- Cloud sync
+- Multi-user / signup
 - Push notifications
 - Rest timer
 - Exercise video demos
 - Plate calculator
+- Editing/deleting bodyweight and size entries

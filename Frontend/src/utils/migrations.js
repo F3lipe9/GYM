@@ -2,7 +2,7 @@ import { load, save } from './storage'
 import { DRAFT_KEY } from './templates'
 import { LEGACY_ID_MAP, REMOVED_DEFAULTS } from '../data/legacyIdMap'
 
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 const remap = (id) => LEGACY_ID_MAP[id] ?? id
 
@@ -43,6 +43,36 @@ function reviveRemovedDefaults() {
   save('exercises', [...customs, ...revived])
 }
 
+// makeId() embeds Date.now(): '<prefix><13-digit ms>_<random>'.
+function timeFromId(id) {
+  const ms = Number(/(\d{13})_/.exec(String(id ?? ''))?.[1])
+  return ms ? new Date(ms).toISOString() : null
+}
+
+// No timestamp in the id → the record's own date, plus its array index so that
+// same-date records keep the order they were saved in.
+function timeFromDate(date, index) {
+  const ms = Date.parse(`${date}T00:00:00Z`)
+  return new Date((Number.isNaN(ms) ? 0 : ms) + index).toISOString()
+}
+
+// v3 → v4: every record gets createdAt + updatedAt (same-date tie-breaks, sync);
+// bodyweight entries also get an id. Only fills what is missing, so it is idempotent.
+function addTimestamps() {
+  const stamp = (r, createdAt) => {
+    const created = r.createdAt ?? createdAt
+    return { ...r, createdAt: created, updatedAt: r.updatedAt ?? created }
+  }
+
+  save('workouts', load('workouts', []).map((w, i) => stamp(w, timeFromId(w.id) ?? timeFromDate(w.date, i))))
+  save('templates', load('templates', []).map((t, i) => stamp(t, timeFromId(t.id) ?? new Date(i).toISOString())))
+  save('exercises', load('exercises', []).map((e, i) => stamp(e, timeFromId(e.id) ?? new Date(i).toISOString())))
+  save('bodyweight', load('bodyweight', []).map((b, i) =>
+    stamp({ ...b, id: b.id ?? `bw_${b.date}_${i}` }, timeFromDate(b.date, i))
+  ))
+  save('sizes', load('sizes', []).map((s, i) => stamp(s, timeFromDate(s.date, i))))
+}
+
 // Runs on startup; `schemaVersion` in localStorage records which steps are done.
 // v3: more defaults removed — revive them for existing v2 users too.
 export function runMigrations() {
@@ -51,5 +81,6 @@ export function runMigrations() {
 
   if (version < 2) remapLegacyIds()
   reviveRemovedDefaults()
+  if (version < 4) addTimestamps()
   save('schemaVersion', SCHEMA_VERSION)
 }

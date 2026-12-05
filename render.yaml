@@ -1,0 +1,26 @@
+# Render blueprint for the GymLog API (Dashboard → New → Blueprint → pick this repo).
+# Deploys are triggered by .github/workflows/backend.yml after the tests pass,
+# so auto-deploy on push is off.
+services:
+  - type: web
+    name: gymlog-api
+    runtime: node
+    plan: free
+    rootDir: Backend
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PASSWORD_HASH
+        sync: false
+      - key: CORS_ORIGIN
+        value: https://f3lipe9.github.io
+      - key: TOKEN_TTL
+        value: 24h

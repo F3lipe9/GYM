@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react'
 import { useApp } from '../context/AppContext'
 import { getPRs } from '../utils/prs'
-import { getSuggestions, getSuggestionDetails } from '../utils/progression'
-import { load, save } from '../utils/storage'
+import { getSuggestionDetails } from '../utils/progression'
+import { load, save, remove } from '../utils/storage'
+import { localISODate } from '../utils/dates'
 import { makeId } from '../utils/id'
 import {
   DRAFT_KEY,
-  todayISO,
+  prefillSets,
+  nextSet,
   buildEntriesFromTemplate,
   templateFromEntries,
   exercisesFromEntries,
@@ -23,13 +25,9 @@ function formatDate(iso) {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()
 }
 
-function newSet() {
-  return { weight: '', reps: '', done: false }
-}
-
 export default function LogWorkout() {
   const { state, dispatch } = useApp()
-  const [date, setDate] = useState(() => load(DRAFT_KEY, null)?.date ?? todayISO())
+  const [date, setDate] = useState(() => load(DRAFT_KEY, null)?.date ?? localISODate())
   const [entries, setEntries] = useState(() => load(DRAFT_KEY, null)?.entries ?? [])
   const [activeTemplateId, setActiveTemplateId] = useState(
     () => load(DRAFT_KEY, null)?.activeTemplateId ?? null
@@ -39,12 +37,19 @@ export default function LogWorkout() {
   const [showSave, setShowSave] = useState(false)
   const [splitName, setSplitName] = useState('')
   const [notice, setNotice] = useState('')
+  const [toast, setToast] = useState('')
+
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(''), 5000)
+    return () => clearTimeout(t)
+  }, [toast])
 
   useEffect(() => {
     if (entries.length > 0) {
       save(DRAFT_KEY, { date, entries, activeTemplateId })
     } else {
-      localStorage.removeItem(DRAFT_KEY)
+      remove(DRAFT_KEY)
     }
   }, [date, entries, activeTemplateId])
 
@@ -52,7 +57,6 @@ export default function LogWorkout() {
   const activeTemplate = state.templates.find((t) => t.id === activeTemplateId) ?? null
 
   const prs = getPRs(state.workouts)
-  const suggestions = getSuggestions(state.workouts)
   const suggestionDetails = getSuggestionDetails(state.workouts)
   const addedIds = new Set(entries.map((e) => e.exerciseId))
 
@@ -62,7 +66,7 @@ export default function LogWorkout() {
     setEntries((prev) =>
       prev.some((e) => e.exerciseId === exerciseId)
         ? prev
-        : [...prev, { exerciseId, sets: [newSet()] }]
+        : [...prev, { exerciseId, sets: prefillSets(suggestionDetails, exerciseId, 1) }]
     )
   }
 
@@ -76,7 +80,7 @@ export default function LogWorkout() {
 
   function addSet(ei) {
     setEntries((prev) =>
-      prev.map((e, i) => (i !== ei ? e : { ...e, sets: [...e.sets, newSet()] }))
+      prev.map((e, i) => (i !== ei ? e : { ...e, sets: [...e.sets, nextSet(e.sets)] }))
     )
   }
 
@@ -124,32 +128,42 @@ export default function LogWorkout() {
   }
 
   function resetSession() {
-    localStorage.removeItem(DRAFT_KEY)
+    remove(DRAFT_KEY)
     setEntries([])
     setActiveTemplateId(null)
     setNotice('')
   }
 
+  // Only sets marked done are saved; placeholders that were never confirmed are not.
   function finishWorkout() {
     const doneSets = entries
       .map((e) => ({
         exerciseId: e.exerciseId,
         sets: e.sets
-          .filter((s) => s.weight !== '' && s.reps !== '')
+          .filter((s) => s.done && s.weight !== '' && s.reps !== '')
           .map((s) => ({ weight: Number(s.weight), reps: Number(s.reps) })),
       }))
       .filter((e) => e.sets.length > 0)
 
-    if (!doneSets.length) return
+    if (!doneSets.length) {
+      setToast('Nothing to save yet: tap ✓ on the sets you completed.')
+      return
+    }
     const workout = { id: makeId(), date, exercises: doneSets }
     if (activeTemplate) workout.templateId = activeTemplate.id
-    dispatch({ type: 'ADD_WORKOUT', payload: workout })
+
+    // The draft is cleared only once the workout is safely written.
+    const res = dispatch({ type: 'ADD_WORKOUT', payload: workout })
+    if (!res.ok) {
+      setToast('Could not save the workout (storage full or unavailable). Your session is kept, try again.')
+      return
+    }
     resetSession()
   }
 
   function discardWorkout() {
     resetSession()
-    setDate(todayISO())
+    setDate(localISODate())
   }
 
   return (
@@ -180,9 +194,7 @@ export default function LogWorkout() {
         {entries.map((entry, ei) => {
           const ex = state.exercises.find((e) => e.id === entry.exerciseId)
           const firstUndoneIdx = entry.sets.findIndex((s) => !s.done)
-          const currentPR = prs[entry.exerciseId]?.weight ?? 0
-
-          const suggested = suggestions.get(entry.exerciseId) ?? null
+          const suggested = suggestionDetails.get(entry.exerciseId)?.suggested ?? null
 
           return (
             <ExerciseCard
@@ -190,7 +202,7 @@ export default function LogWorkout() {
               name={ex?.name ?? entry.exerciseId}
               sets={entry.sets}
               firstUndoneIdx={firstUndoneIdx}
-              currentPR={currentPR}
+              pr={prs[entry.exerciseId]}
               suggestedWeight={suggested}
               onUpdateSet={(si, updated) => updateSet(ei, si, updated)}
               onAddSet={() => addSet(ei)}
@@ -217,6 +229,8 @@ export default function LogWorkout() {
           </button>
         )}
       </div>
+
+      {toast && <div className={styles.toast} role="alert">{toast}</div>}
 
       {entries.length > 0 && (
         <div className={styles.buttonBar}>
@@ -278,7 +292,7 @@ export default function LogWorkout() {
   )
 }
 
-function ExerciseCard({ name, sets, firstUndoneIdx, currentPR, suggestedWeight, onUpdateSet, onAddSet, onRemove }) {
+function ExerciseCard({ name, sets, firstUndoneIdx, pr, suggestedWeight, onUpdateSet, onAddSet, onRemove }) {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
@@ -312,7 +326,7 @@ function ExerciseCard({ name, sets, firstUndoneIdx, currentPR, suggestedWeight, 
             index={si}
             set={set}
             isActive={si === firstUndoneIdx}
-            currentPR={currentPR}
+            pr={pr}
             onChange={(updated) => onUpdateSet(si, updated)}
           />
         ))}

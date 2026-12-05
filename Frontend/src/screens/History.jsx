@@ -1,25 +1,9 @@
 import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import Heatmap from '../components/Heatmap'
+import { calcStreak } from '../utils/streak'
+import { compareWorkouts } from '../utils/dates'
 import styles from './History.module.css'
-
-function calcStreak(workouts) {
-  const dates = [...new Set(workouts.map((w) => w.date.slice(0, 10)))].sort().reverse()
-  if (!dates.length) return 0
-  const today = new Date().toISOString().slice(0, 10)
-  let streak = 0
-  let cursor = new Date(today)
-  for (const d of dates) {
-    const expected = cursor.toISOString().slice(0, 10)
-    if (d === expected) {
-      streak++
-      cursor.setDate(cursor.getDate() - 1)
-    } else {
-      break
-    }
-  }
-  return streak
-}
 
 function formatDate(dateStr) {
   const workout = new Date(dateStr + 'T00:00:00')
@@ -76,7 +60,7 @@ export default function History() {
   const { state, dispatch } = useApp()
   const [expanded, setExpanded] = useState(null)
 
-  const sorted = [...state.workouts].sort((a, b) => b.date.localeCompare(a.date))
+  const sorted = [...state.workouts].sort((a, b) => compareWorkouts(b, a))
   const streak = calcStreak(state.workouts)
 
   return (

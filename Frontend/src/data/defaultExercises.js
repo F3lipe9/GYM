@@ -45,6 +45,8 @@ export const DEFAULT_EXERCISES = [
   { id: 'calf-raises', name: 'Calf Raises', category: 'Legs', equipment: 'Machine', type: 'Isolation' },
   { id: 'hip-abductor', name: 'Hip Abductor', category: 'Legs', equipment: 'Machine', type: 'Isolation' },
   { id: 'hip-adductor', name: 'Hip Adductor', category: 'Legs', equipment: 'Machine', type: 'Isolation' },
+
+  { id: 'cable-crunch', name: 'Cable Crunch', category: 'Abs', equipment: 'Cable', type: 'Isolation' },
 ].map((ex) => ({
   isDefault: true,
   createdAt: new Date(0).toISOString(),

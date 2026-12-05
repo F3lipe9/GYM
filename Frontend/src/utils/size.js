@@ -1,3 +1,5 @@
+import { localISODate } from './dates'
+
 // Sizes are stored in cm (2 decimals so inch entries round-trip exactly).
 const CM_PER_IN = 2.54
 
@@ -37,15 +39,8 @@ export function getSizeSeries(sizes, key) {
     .sort((a, b) => a.date.localeCompare(b.date))
 }
 
-// Today's date as YYYY-MM-DD in the local timezone.
-export function localToday() {
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
 export function fmtSizeDate(dateStr) {
-  if (dateStr === localToday()) return 'TODAY'
+  if (dateStr === localISODate()) return 'TODAY'
   const d = new Date(dateStr + 'T00:00:00')
   const opts = { month: 'short', day: 'numeric' }
   if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric'

@@ -30,7 +30,12 @@ jobs:
           cache-dependency-path: Frontend/package-lock.json
 
       - run: npm ci
+      - run: npm test
       - run: npm run build
+        env:
+          # Repo → Settings → Secrets and variables → Actions → Variables.
+          # Unset → the app is built local-only (no sync).
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
 
       - uses: actions/upload-pages-artifact@v3
         with:

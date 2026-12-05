@@ -3,9 +3,9 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tool
 import { useApp } from '../context/AppContext'
 import { getVolumeOverTime } from '../utils/volume'
 import { getPRs } from '../utils/prs'
-import { load, save } from '../utils/storage'
 import { SIZE_FIELDS } from '../data/sizeFields'
-import { getSizeSeries, fromCm, fmtNum, fmtBoth, localToday, fmtSizeDate } from '../utils/size'
+import { getSizeSeries, fromCm, fmtNum, fmtBoth, fmtSizeDate } from '../utils/size'
+import { localISODate, parseLocalDate } from '../utils/dates'
 import SizeSheet from '../components/SizeSheet'
 import SizeHistory from '../components/SizeHistory'
 import styles from './Progress.module.css'
@@ -23,7 +23,7 @@ function rangeCutoff(months) {
   if (months == null) return null
   const d = new Date()
   d.setMonth(d.getMonth() - months)
-  return d.toISOString().slice(0, 10)
+  return localISODate(d)
 }
 
 function fmtVolumeTick(v) {
@@ -37,14 +37,13 @@ const tooltipStyle = {
 }
 
 function fmtDate(dateStr) {
-  const today = new Date().toISOString().slice(0, 10)
-  if (dateStr === today) return 'TODAY'
+  if (dateStr === localISODate()) return 'TODAY'
   const d = new Date(dateStr + 'T00:00:00')
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase()
 }
 
 export default function Progress() {
-  const { state, dispatch } = useApp()
+  const { state, dispatch, sizeUnit, setSizeUnit } = useApp()
   const [selectedId, setSelectedId] = useState('')
   const [range, setRange] = useState('3M')
   const [bwInput, setBwInput] = useState('')
@@ -54,14 +53,8 @@ export default function Progress() {
   const [openSizeDate, setOpenSizeDate] = useState(null)
   const [sizeRange, setSizeRange] = useState('ALL')
   const [sizeKey, setSizeKey] = useState(null)
-  const [sizeUnit, setSizeUnit] = useState(() => (load('sizeUnit', 'cm') === 'in' ? 'in' : 'cm'))
 
-  function changeSizeUnit(u) {
-    setSizeUnit(u)
-    save('sizeUnit', u)
-  }
-
-  const today = localToday()
+  const today = localISODate()
   const todaySize = state.sizes.find((s) => s.date === today)
   // Default chart measurement: first one with any data.
   const activeSizeKey =
@@ -85,7 +78,7 @@ export default function Progress() {
   const prs = getPRs(state.workouts)
 
   const pr = selectedId ? prs[selectedId] : null
-  const oneRM = pr ? pr.weight : null
+  const best1RM = pr?.best1RM ?? null
   const volPR = volumeData.length > 0 ? Math.max(...volumeData.map((d) => d.volume)) : null
   const currentVolume = volumeData.length > 0 ? volumeData[volumeData.length - 1].volume : null
   const cutoff = rangeCutoff(RANGES.find((r) => r.key === range).months)
@@ -95,8 +88,9 @@ export default function Progress() {
   const currentBw = bwData.length > 0 ? bwData[bwData.length - 1].weight : null
 
   const bwCutoff = new Date()
+  bwCutoff.setHours(0, 0, 0, 0)
   bwCutoff.setDate(bwCutoff.getDate() - 7)
-  const recentBw = bwData.filter((d) => new Date(d.date + 'T00:00:00') >= bwCutoff)
+  const recentBw = bwData.filter((d) => parseLocalDate(d.date) >= bwCutoff)
   const trend =
     recentBw.length >= 2
       ? +(recentBw[recentBw.length - 1].weight - recentBw[0].weight).toFixed(1)
@@ -108,7 +102,7 @@ export default function Progress() {
     if (!w) return
     dispatch({
       type: 'LOG_BODYWEIGHT',
-      payload: { date: new Date().toISOString().slice(0, 10), weight: w },
+      payload: { date: localISODate(), weight: w },
     })
     setBwInput('')
     setShowBwInput(false)
@@ -137,9 +131,14 @@ export default function Progress() {
         {selectedId ? (
           <>
             <div className={styles.badges}>
-              {oneRM !== null && (
+              {best1RM && (
                 <span className={styles.badge}>
-                  🏆 1RM: {oneRM} LBS
+                  🏆 {best1RM.estimated ? 'e1RM' : '1RM'}: {best1RM.value.toFixed(1)} LBS
+                </span>
+              )}
+              {pr && (
+                <span className={styles.badge}>
+                  🏋️ TOP WEIGHT: {pr.weight} LBS
                 </span>
               )}
               {volPR !== null && (
@@ -396,7 +395,7 @@ export default function Progress() {
         onSave={saveSize}
         existing={todaySize}
         unit={sizeUnit}
-        onUnitChange={changeSizeUnit}
+        onUnitChange={setSizeUnit}
       />
     </div>
   )

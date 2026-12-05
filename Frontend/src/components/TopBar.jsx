@@ -1,11 +1,25 @@
+import { useState } from 'react'
+import { useApp } from '../context/AppContext'
+import AccountSheet from './AccountSheet'
 import styles from './TopBar.module.css'
 
 export default function TopBar() {
+  const { sync } = useApp()
+  const [open, setOpen] = useState(false)
+
+  // Dot on the account icon: something still needs to reach the server.
+  const attention =
+    sync.configured && (!sync.loggedIn || sync.pending > 0 || sync.status === 'error' || sync.status === 'offline')
+
   return (
     <header className={styles.bar}>
       <DumbbellIcon />
       <span className={styles.logo}>GYMLOG</span>
-      <UserIcon />
+      <button className={styles.accountBtn} onClick={() => setOpen(true)} aria-label="Sync and account">
+        <UserIcon />
+        {attention && <span className={styles.dot} />}
+      </button>
+      <AccountSheet open={open} onClose={() => setOpen(false)} />
     </header>
   )
 }

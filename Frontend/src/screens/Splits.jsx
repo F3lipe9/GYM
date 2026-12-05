@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { getSuggestionDetails } from '../utils/progression'
 import { load, save } from '../utils/storage'
-import { DRAFT_KEY, todayISO, buildEntriesFromTemplate } from '../utils/templates'
+import { localISODate } from '../utils/dates'
+import { DRAFT_KEY, buildEntriesFromTemplate } from '../utils/templates'
 import styles from './Splits.module.css'
 
 export default function Splits() {
@@ -49,7 +50,11 @@ export default function Splits() {
       window.alert('None of the exercises in this split exist anymore.')
       return
     }
-    save(DRAFT_KEY, { date: todayISO(), entries, activeTemplateId: split.id })
+    const res = save(DRAFT_KEY, { date: localISODate(), entries, activeTemplateId: split.id })
+    if (!res.ok) {
+      window.alert('Could not start the workout: storage is full or unavailable.')
+      return
+    }
     navigate('/')
   }
 
