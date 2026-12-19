@@ -8,6 +8,7 @@
 /* Streak card */
 .streakCard {
   background: var(--bg-card);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1.25rem 1.25rem 1rem;
   display: flex;
@@ -22,7 +23,8 @@
 }
 
 .streakLabel {
-  font-size: 0.65rem;
+  text-transform: uppercase;
+  font-size: 0.75rem;
   letter-spacing: 0.12em;
   color: var(--text-muted);
   font-weight: 700;
@@ -35,8 +37,9 @@
 }
 
 .streakNumber {
-  font-size: 3.5rem;
-  font-weight: 800;
+  font-family: var(--font-head);
+  font-size: 3rem;
+  font-weight: 700;
   color: var(--accent);
   line-height: 1;
 }
@@ -51,8 +54,9 @@
 .streakIconBox {
   width: 46px;
   height: 46px;
-  background: var(--bg-input);
-  border-radius: var(--radius);
+  background: var(--bg-raised-2);
+  border: 1px solid var(--border);
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -68,10 +72,14 @@
 }
 
 .sectionTitle {
-  font-size: 0.75rem;
-  letter-spacing: 0.14em;
+  font-family: var(--font-head);
+  text-transform: uppercase;
+  font-size: 1.5rem;
+  letter-spacing: 0.04em;
   color: var(--text);
-  font-weight: 800;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.25rem;
 }
 
 /* Empty state */
@@ -89,7 +97,7 @@
 }
 
 .workoutCard {
-  border-top: 1px solid var(--border);
+  border-top: 2px solid var(--border);
   padding: 1.1rem 0;
 }
 
@@ -112,14 +120,16 @@
 }
 
 .cardMeta {
-  font-size: 0.65rem;
-  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
   color: var(--text-muted);
   font-weight: 600;
 }
 
 .cardName {
-  font-size: 1.45rem;
+  font-family: var(--font-head);
+  font-size: 2rem;
   font-weight: 700;
   color: var(--text);
   line-height: 1.2;
@@ -129,8 +139,9 @@
 .cardDetail {
   margin-top: 1rem;
   background: var(--bg-card);
-  border-radius: var(--radius);
-  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0.5rem 0.75rem;
   display: flex;
   flex-direction: column;
 }
@@ -154,7 +165,8 @@
 }
 
 .exSets {
-  font-size: 0.9rem;
+  font-family: var(--font-head);
+  font-size: 1.2rem;
   color: var(--accent);
   font-weight: 700;
   text-align: right;

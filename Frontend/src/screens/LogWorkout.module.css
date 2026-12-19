@@ -17,24 +17,27 @@
 
 /* ── Page header ── */
 .pageHeader {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem;
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 0.25rem;
 }
 
 .title {
-  font-size: 1.9rem;
-  font-weight: 900;
+  font-family: var(--font-head);
+  font-size: 2rem;
+  font-weight: 700;
   line-height: 1.1;
 }
 
 .date {
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
   margin-top: 4px;
 }
 
@@ -90,16 +93,21 @@
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 1rem;
+  padding: 0 1rem 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  margin-top: 0.5rem;
 }
 
 .cardHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin: 0 -1rem;
+  padding: 1rem;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border);
 }
 
 .exNameWrap {
@@ -110,9 +118,10 @@
 }
 
 .exName {
-  font-size: 1.05rem;
-  font-weight: 900;
-  letter-spacing: 0.05em;
+  font-family: var(--font-head);
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .menuWrap {
@@ -131,7 +140,7 @@
   position: absolute;
   right: 0;
   top: calc(100% + 4px);
-  background: #2a2a2a;
+  background: var(--bg-raised-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
@@ -159,8 +168,9 @@
   display: grid;
   grid-template-columns: 30px 1fr 1fr 44px;
   gap: 8px;
-  font-size: 0.7rem;
-  font-weight: 800;
+  font-family: var(--font-head);
+  font-size: 0.72rem;
+  font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -182,8 +192,8 @@
 .addSetBtn {
   background: transparent;
   color: var(--text-muted);
-  border: 1px dashed var(--border);
-  padding: 0.5rem;
+  border: 2px dashed var(--border);
+  padding: 0.6rem;
   width: 100%;
   font-size: 0.8rem;
   font-weight: 700;
@@ -198,13 +208,14 @@
   justify-content: center;
   gap: 0.5rem;
   width: 100%;
-  padding: 0.875rem;
+  padding: 1rem;
   background: transparent;
   color: var(--accent);
   border: 2px solid var(--accent);
-  font-size: 0.95rem;
-  font-weight: 900;
-  letter-spacing: 0.12em;
+  font-family: var(--font-head);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -228,13 +239,15 @@
   width: 100%;
   padding: 1.1rem;
   background: var(--accent);
-  color: #000;
-  font-size: 1.05rem;
-  font-weight: 900;
-  letter-spacing: 0.12em;
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   border-radius: var(--radius);
   margin: 0;
+  box-shadow: 0 0 15px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 /* ── Discard workout button ── */
@@ -289,8 +302,8 @@
   font-weight: 800;
   letter-spacing: 0.12em;
   color: var(--accent);
-  border: 1px solid rgba(202, 255, 0, 0.35);
-  background: rgba(202, 255, 0, 0.08);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
   border-radius: var(--radius);
   padding: 3px 8px;
 }
@@ -315,9 +328,9 @@
   left: 1rem;
   right: 1rem;
   z-index: 300;
-  background: #3a1414;
-  border: 1px solid #a33;
-  color: #fff;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger);
+  color: var(--on-badge);
   font-size: 0.85rem;
   font-weight: 600;
   padding: 0.7rem 0.9rem;

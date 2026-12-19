@@ -17,7 +17,7 @@
 }
 
 .warn {
-  color: #ff8a65;
+  color: var(--warn);
 }
 
 .hint {
@@ -30,7 +30,7 @@
   width: 100%;
   padding: 0.9rem;
   background: var(--accent);
-  color: #000;
+  color: var(--on-accent);
   font-size: 0.95rem;
   font-weight: 900;
   letter-spacing: 0.12em;
@@ -52,4 +52,40 @@
 .primaryBtn:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.schemeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.schemeLabel {
+  font-family: var(--font-head);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.schemeSelect {
+  flex: 1;
+  max-width: 11rem;
+  padding: 0.55rem 0.75rem;
+  background: var(--bg-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: var(--font-head);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.schemeSelect:focus {
+  outline: none;
+  border-color: var(--accent);
 }

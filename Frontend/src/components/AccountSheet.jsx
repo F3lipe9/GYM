@@ -3,6 +3,7 @@ import Sheet from './Sheet'
 import { useApp } from '../context/AppContext'
 import styles from './AccountSheet.module.css'
 import { NO_AUTH } from '../utils/api'
+import { useScheme } from '../utils/theme'
 
 function fmtWhen(iso) {
   if (!iso) return 'never'
@@ -20,6 +21,7 @@ function statusText({ status, pending, error }) {
 // Login + sync status. Sync is optional: without a configured server the app is local-only.
 export default function AccountSheet({ open, onClose }) {
   const { sync, login, logout, syncNow } = useApp()
+  const { name: schemeName, names: schemeNames, setScheme } = useScheme()
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [loginError, setLoginError] = useState('')
@@ -46,6 +48,19 @@ export default function AccountSheet({ open, onClose }) {
 
   return (
     <Sheet open={open} title="Sync" onClose={onClose}>
+      <div className={styles.schemeRow}>
+        <label htmlFor="color-scheme" className={styles.schemeLabel}>COLOR SCHEME</label>
+        <select
+          id="color-scheme"
+          className={styles.schemeSelect}
+          value={schemeName}
+          onChange={(e) => setScheme(e.target.value)}
+        >
+          {schemeNames.map((n) => (
+            <option key={n} value={n}>{n}</option>
+          ))}
+        </select>
+      </div>
       {!sync.configured ? (
         <p className={styles.text}>
           Sync is off: this build has no server configured. All data stays on this device.

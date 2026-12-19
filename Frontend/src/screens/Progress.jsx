@@ -8,9 +8,8 @@ import { getSizeSeries, fromCm, fmtNum, fmtBoth, fmtSizeDate } from '../utils/si
 import { localISODate, parseLocalDate } from '../utils/dates'
 import SizeSheet from '../components/SizeSheet'
 import SizeHistory from '../components/SizeHistory'
+import { useScheme } from '../utils/theme'
 import styles from './Progress.module.css'
-
-const ACCENT = '#ccff00'
 
 const RANGES = [
   { key: '1M', months: 1 },
@@ -30,12 +29,6 @@ function fmtVolumeTick(v) {
   return v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : v
 }
 
-const tooltipStyle = {
-  contentStyle: { background: '#1a1a1a', border: '1px solid #2e2e2e', borderRadius: 6, fontSize: 12 },
-  itemStyle: { color: ACCENT },
-  labelStyle: { color: '#888' },
-}
-
 function fmtDate(dateStr) {
   if (dateStr === localISODate()) return 'TODAY'
   const d = new Date(dateStr + 'T00:00:00')
@@ -44,6 +37,13 @@ function fmtDate(dateStr) {
 
 export default function Progress() {
   const { state, dispatch, sizeUnit, setSizeUnit } = useApp()
+  const { colors } = useScheme()
+  const ACCENT = colors.accent
+  const tooltipStyle = {
+    contentStyle: { background: colors['bg-card'], border: `1px solid ${colors.border}`, borderRadius: 6, fontSize: 12 },
+    itemStyle: { color: ACCENT },
+    labelStyle: { color: colors['text-muted'] },
+  }
   const [selectedId, setSelectedId] = useState('')
   const [range, setRange] = useState('3M')
   const [bwInput, setBwInput] = useState('')
@@ -181,7 +181,7 @@ export default function Progress() {
               <>
                 <ResponsiveContainer width="100%" height={200}>
                   <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid vertical={false} stroke="#2a2a2a" />
+                    <CartesianGrid vertical={false} stroke={colors['bg-raised-2']} />
                     <XAxis
                       dataKey="date"
                       tickFormatter={fmtDate}
@@ -189,13 +189,13 @@ export default function Progress() {
                       tickLine={false}
                       minTickGap={24}
                       padding={{ left: 8, right: 8 }}
-                      tick={{ fontSize: 10, fill: '#666', fontWeight: 700 }}
+                      tick={{ fontSize: 10, fill: colors['text-muted'], fontWeight: 700 }}
                     />
                     <YAxis
                       width={40}
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 10, fill: '#666' }}
+                      tick={{ fontSize: 10, fill: colors['text-muted'] }}
                       tickFormatter={fmtVolumeTick}
                       domain={['auto', 'auto']}
                     />
@@ -203,7 +203,7 @@ export default function Progress() {
                       {...tooltipStyle}
                       labelFormatter={fmtDate}
                       formatter={(v) => [`${v.toLocaleString()} lbs`, 'Volume']}
-                      cursor={{ stroke: '#3a3a3a' }}
+                      cursor={{ stroke: colors.border }}
                     />
                     <Line
                       type="monotone"
@@ -336,7 +336,7 @@ export default function Progress() {
               <>
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={sizeChartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid vertical={false} stroke="#2a2a2a" />
+                    <CartesianGrid vertical={false} stroke={colors['bg-raised-2']} />
                     <XAxis
                       dataKey="date"
                       tickFormatter={fmtSizeDate}
@@ -344,20 +344,20 @@ export default function Progress() {
                       tickLine={false}
                       minTickGap={24}
                       padding={{ left: 8, right: 8 }}
-                      tick={{ fontSize: 10, fill: '#666', fontWeight: 700 }}
+                      tick={{ fontSize: 10, fill: colors['text-muted'], fontWeight: 700 }}
                     />
                     <YAxis
                       width={40}
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 10, fill: '#666' }}
+                      tick={{ fontSize: 10, fill: colors['text-muted'] }}
                       domain={['auto', 'auto']}
                     />
                     <Tooltip
                       {...tooltipStyle}
                       labelFormatter={fmtSizeDate}
                       formatter={(v) => [`${fmtNum(v)} ${sizeUnit}`, SIZE_FIELDS.find((f) => f.key === activeSizeKey).label]}
-                      cursor={{ stroke: '#3a3a3a' }}
+                      cursor={{ stroke: colors.border }}
                     />
                     <Line
                       type="monotone"

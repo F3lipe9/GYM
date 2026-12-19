@@ -3,11 +3,20 @@
   grid-template-columns: 30px 1fr 1fr 44px;
   gap: 8px;
   align-items: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px;
+}
+
+.isDone {
+  background: var(--bg-done);
 }
 
 .num {
+  font-family: var(--font-head);
   text-align: center;
-  font-size: 0.95rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -18,13 +27,16 @@
 
 .input {
   text-align: center;
-  padding: 0.55rem 0.25rem;
-  font-weight: 600;
+  padding: 0.45rem 0.25rem;
+  font-family: var(--font-head);
+  font-size: 1.25rem !important;
+  font-weight: 700;
+  border-radius: 0 !important;
 }
 
 .inputActive {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent) !important;
+  color: var(--text);
 }
 
 .checkWrap {
@@ -51,12 +63,12 @@
 }
 
 .repBadge {
-  background: #0f7a4a !important;
+  background: var(--success) !important;
 }
 
 .prBadge {
-  background: #1a52c8;
-  color: #fff;
+  background: var(--info);
+  color: var(--on-badge);
   font-size: 0.65rem;
   font-weight: 800;
   padding: 2px 6px;
@@ -66,10 +78,10 @@
 }
 
 .checkBtn {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius);
-  background: var(--bg-input);
+  background: var(--bg-raised-2);
   border: 1px solid var(--border);
   color: var(--text-muted);
   display: flex;
@@ -81,5 +93,5 @@
 .checkDone {
   background: var(--accent);
   border-color: var(--accent);
-  color: #000;
+  color: var(--on-accent);
 }

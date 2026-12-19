@@ -6,14 +6,19 @@
 }
 
 .sectionTitle {
-  font-size: 1.1rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-family: var(--font-head);
+  text-transform: uppercase;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--text);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.4rem;
 }
 
 .card {
   background: var(--bg-card);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1rem;
   display: flex;
@@ -28,14 +33,15 @@
 
 .exerciseSelect {
   width: 100%;
-  padding: 0.75rem 2rem 0.75rem 0;
-  background: transparent;
+  padding: 0.75rem 2rem 0.75rem 0.75rem;
+  background: var(--bg-raised);
   color: var(--text);
   border: none;
   border-bottom: 1px solid var(--border);
+  text-transform: uppercase;
   font-size: 1rem;
   font-weight: 700;
-  font-family: inherit;
+  font-family: var(--font-head);
   letter-spacing: 0.04em;
   appearance: none;
   -webkit-appearance: none;
@@ -49,7 +55,7 @@
 
 .chevron {
   position: absolute;
-  right: 0;
+  right: 0.75rem;
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-muted);
@@ -65,12 +71,13 @@
 }
 
 .badge {
-  background: #1a52c8;
-  color: #fff;
+  background: var(--info);
+  color: var(--on-badge);
   font-size: 0.72rem;
   font-weight: 700;
-  padding: 0.3rem 0.7rem;
-  border-radius: 4px;
+  padding: 0.4rem 0.8rem;
+  border-radius: 0;
+  text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
@@ -82,13 +89,16 @@
 }
 
 .chartLabel {
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-family: var(--font-head);
+  text-transform: uppercase;
+  font-size: 0.9rem;
+  font-weight: 600;
   color: var(--text-muted);
   letter-spacing: 0.08em;
 }
 
 .chartValue {
+  font-family: var(--font-head);
   font-size: 1.6rem;
   font-weight: 700;
   color: var(--text);
@@ -113,12 +123,16 @@
   flex-direction: column;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.5rem 0;
+  padding: 0.75rem 0;
+  background: var(--bg-input);
+  border-bottom: 2px solid var(--border);
 }
 
 .bwLabel {
-  font-size: 0.72rem;
-  font-weight: 700;
+  text-transform: uppercase;
+  font-family: var(--font-head);
+  font-size: 0.85rem;
+  font-weight: 600;
   color: var(--text-muted);
   letter-spacing: 0.1em;
 }
@@ -130,9 +144,10 @@
 }
 
 .bwNumber {
+  font-family: var(--font-head);
   font-size: 3.5rem;
-  font-weight: 300;
-  color: #555;
+  font-weight: 700;
+  color: var(--text);
   letter-spacing: -0.02em;
   line-height: 1;
 }
@@ -146,10 +161,11 @@
 .logWeightBtn {
   width: 100%;
   background: var(--accent);
-  color: #000;
-  font-weight: 800;
-  font-size: 1rem;
-  letter-spacing: 0.12em;
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: 0.1em;
   padding: 1rem;
   border-radius: var(--radius);
   display: flex;
@@ -169,7 +185,7 @@
 
 .saveBtn {
   background: var(--accent);
-  color: #000;
+  color: var(--on-accent);
   padding: 0 1.25rem;
   font-weight: 700;
   border-radius: var(--radius);
@@ -181,7 +197,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
 }
 
 .trendLabel {
@@ -193,7 +210,8 @@
 }
 
 .trendValue {
-  font-size: 1.1rem;
+  font-family: var(--font-head);
+  font-size: 1.3rem;
   font-weight: 700;
 }
 
@@ -202,7 +220,7 @@
 }
 
 .trendUp {
-  color: #ff6060;
+  color: var(--trend-up);
 }
 
 .miniChart {
@@ -228,12 +246,12 @@
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.1em;
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .rangeActive {
   background: var(--accent);
-  color: #000;
+  color: var(--on-accent);
 }
 
 .hint {

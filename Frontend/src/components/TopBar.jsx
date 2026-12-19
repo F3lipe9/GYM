@@ -13,7 +13,6 @@ export default function TopBar() {
 
   return (
     <header className={styles.bar}>
-      <DumbbellIcon />
       <span className={styles.logo}>GYMLOG</span>
       <button className={styles.accountBtn} onClick={() => setOpen(true)} aria-label="Sync and account">
         <UserIcon />
@@ -21,14 +20,6 @@ export default function TopBar() {
       </button>
       <AccountSheet open={open} onClose={() => setOpen(false)} />
     </header>
-  )
-}
-
-function DumbbellIcon() {
-  return (
-    <svg className={styles.icon} width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 4v16M18 4v16M2 8h4M18 8h4M2 16h4M18 16h4"/>
-    </svg>
   )
 }
 

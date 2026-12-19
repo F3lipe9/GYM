@@ -78,7 +78,7 @@
 }
 
 .down {
-  color: #ff6060;
+  color: var(--trend-up);
 }
 
 .flat {

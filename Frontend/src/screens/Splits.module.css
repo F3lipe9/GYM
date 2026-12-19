@@ -6,10 +6,14 @@
 }
 
 .sectionTitle {
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: var(--text-muted);
+  font-family: var(--font-head);
+  text-transform: uppercase;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.4rem;
   margin-bottom: 0.25rem;
 }
 
@@ -32,16 +36,18 @@
   gap: 0.75rem;
   width: 100%;
   padding: 1rem;
-  background: transparent;
+  background: var(--bg-raised);
   color: var(--text);
   text-align: left;
   border-radius: 0;
 }
 
 .name {
-  font-size: 1.05rem;
-  font-weight: 900;
-  letter-spacing: 0.06em;
+  font-family: var(--font-head);
+  text-transform: uppercase;
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -96,7 +102,7 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0;
-  border-bottom: 1px solid #242424;
+  border-bottom: 1px solid var(--divider);
   font-size: 0.9rem;
 }
 
@@ -125,8 +131,10 @@
 }
 
 .exWeight {
+  font-family: var(--font-head);
+  font-size: 1.05rem;
   text-align: right;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -154,10 +162,11 @@
   width: 100%;
   padding: 0.85rem;
   background: var(--accent);
-  color: #000;
-  font-size: 0.95rem;
-  font-weight: 900;
-  letter-spacing: 0.12em;
+  color: var(--on-accent);
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
 }
 
 .smallBtn {
@@ -172,8 +181,8 @@
 }
 
 .deleteBtn {
-  background: #2a0808;
-  color: #ff4444;
+  background: var(--danger-bg);
+  color: var(--danger);
   padding: 0.6rem 0.9rem;
   font-size: 0.8rem;
   font-weight: 800;
@@ -181,7 +190,7 @@
 }
 
 .deleteBtn:active {
-  background: #3d0a0a;
+  background: var(--danger-bg-active);
 }
 
 /* ── Empty state ── */
